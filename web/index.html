@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ApolloFish 钓鱼演练平台</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:"Microsoft YaHei",sans-serif}
+body{background:#f5f7fb;color:#333}
+.topbar{height:56px;background:#fff;border-bottom:1px solid #eef0f4;display:flex;align-items:center;justify-content:space-between;padding:0 22px;position:fixed;top:0;left:0;right:0;z-index:10}
+.brand{display:flex;align-items:center;gap:8px;color:#4a6cf7;font-weight:bold;font-size:16px}
+.brand .ball{width:24px;height:24px;border-radius:50%;border:2px solid #4a6cf7;position:relative}
+.brand .ball::after{content:"";position:absolute;width:7px;height:7px;background:#4a6cf7;border-radius:50%;top:4px;left:4px}
+.admin{color:#666;font-size:14px;display:flex;align-items:center;gap:6px}
+.admin .dot{width:24px;height:24px;border-radius:6px;background:#eef2ff;display:flex;align-items:center;justify-content:center;font-size:12px;color:#4a6cf7}
+.layout{display:flex;margin-top:56px}
+.sidebar{width:200px;background:#fff;border-right:1px solid #eef0f4;min-height:calc(100vh - 56px);padding:12px 0;position:fixed;top:56px;bottom:0;overflow-y:auto}
+.menu{display:flex;align-items:center;gap:10px;padding:11px 20px;font-size:14px;color:#555;cursor:pointer;transition:.15s;border-left:3px solid transparent}
+.menu:hover{background:#f6f8ff;color:#4a6cf7}
+.menu.active{background:#f0f4ff;color:#4a6cf7;border-left-color:#4a6cf7;font-weight:bold}
+.menu .ic{width:18px;text-align:center}
+.divider{height:1px;background:#f0f0f0;margin:10px 16px}
+.main{margin-left:200px;flex:1;padding:22px;min-width:0}
+.page{display:none}
+.page.active{display:block}
+.card{background:#fff;border-radius:10px;padding:20px;margin-bottom:18px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.page-title{font-size:18px;font-weight:bold;margin-bottom:16px}
+.btn{padding:8px 16px;border:none;border-radius:6px;background:#4a6cf7;color:#fff;font-size:13px;cursor:pointer;transition:.15s}
+.btn:hover{background:#3a5ce5}
+.btn.green{background:#22c55e}
+.btn.green:hover{background:#16a34a}
+.btn.gray{background:#eef0f4;color:#555}
+.btn.gray:hover{background:#e2e6ee}
+.btn.sm{padding:4px 10px;font-size:12px}
+.link{color:#4a6cf7;cursor:pointer;font-size:13px}
+.link.red{color:#e74c3c}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:10px 8px;color:#888;font-weight:normal;border-bottom:1px solid #eef0f4;background:#fafbfd}
+td{padding:10px 8px;border-bottom:1px solid #f5f6f8}
+tr:hover td{background:#fafbff}
+.tag{padding:2px 8px;border-radius:4px;font-size:12px}
+.tag.blue{background:#e8edff;color:#4a6cf7}
+.tag.green{background:#e6f9ee;color:#22c55e}
+.tag.red{background:#fdeaea;color:#e74c3c}
+.tag.gray{background:#f0f0f0;color:#888}
+input,select,textarea{width:100%;padding:9px 12px;border:1px solid #e0e0e0;border-radius:6px;font-size:13px;outline:none;font-family:inherit}
+input:focus,select:focus,textarea:focus{border-color:#4a6cf7}
+label.f{font-size:13px;color:#333;display:block;margin:14px 0 6px}
+label.f b{color:#e74c3c}
+.grid{display:grid;gap:14px}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+.stat{background:#fff;border-radius:10px;padding:18px 20px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.stat .n{font-size:30px;font-weight:bold;margin-top:6px}
+.stat .l{font-size:13px;color:#888}
+.stat .sub{font-size:11px;color:#aaa;margin-top:6px}
+.stat.green{background:linear-gradient(135deg,#d4f5e3,#b8efd2)}
+.stat.green .n{color:#16a34a}
+.ring-wrap{display:flex;align-items:center;justify-content:center;gap:14px}
+.legend{font-size:12px;color:#666;line-height:1.9}
+.stepbar{display:flex;align-items:center;margin-bottom:24px}
+.step{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;color:#aaa;width:120px}
+.step .circle{width:28px;height:28px;border-radius:50%;border:2px solid #ddd;display:flex;align-items:center;justify-content:center;font-size:13px}
+.step.done .circle{background:#4a6cf7;border-color:#4a6cf7;color:#fff}
+.step.now .circle{border-color:#4a6cf7;color:#4a6cf7}
+.step-line{flex:1;height:2px;background:#eee;margin:0 8px;margin-bottom:22px}
+.step-line.done{background:#4a6cf7}
+.modal-mask{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:100}
+.modal-mask.show{display:flex}
+.modal{background:#fff;border-radius:12px;width:560px;max-height:85vh;overflow-y:auto;padding:24px}
+.modal h3{font-size:16px;margin-bottom:16px}
+.toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);background:#22c55e;color:#fff;padding:10px 22px;border-radius:8px;font-size:14px;z-index:200;display:none}
+pre.code{background:#f8f9fb;border:1px solid #eef0f4;border-radius:8px;padding:14px;font-size:12px;overflow:auto;white-space:pre-wrap;word-break:break-all;max-height:260px}
+.flex{display:flex;gap:10px;align-items:center}
+.spread{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.small{font-size:12px;color:#999}
+.admin{position:relative;cursor:pointer;padding:6px 10px;border-radius:6px;transition:.15s}
+.admin:hover{background:#f0f4ff}
+.user-menu{position:absolute;top:42px;right:0;background:#fff;border:1px solid #eef0f4;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.1);min-width:140px;display:none;z-index:50}
+.user-menu.show{display:block}
+.um-item{padding:10px 16px;font-size:13px;color:#555;cursor:pointer;transition:.1s}
+.um-item:hover{background:#f6f8ff;color:#4a6cf7}
+.um-item.danger{color:#e74c3c}
+.um-item.danger:hover{background:#fdeaea;color:#c0392b}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="brand"><span class="ball"></span>ApolloFish钓鱼演练平台</div>
+  <div class="admin" id="admin-box" onmouseleave="hideMenu()">
+    <span class="dot">管</span>管理员 <span style="font-size:10px">▾</span>
+    <div class="user-menu" id="user-menu">
+      <div class="um-item" onclick="toast('当前版本 v1.0.10（演示版）')">关于平台</div>
+      <div class="um-item" onclick="loadDashboard();toast('已刷新数据')">刷新数据</div>
+      <div class="um-item danger" onclick="logout()">退出登录</div>
+    </div>
+  </div>
+</div>
+<div class="layout">
+  <div class="sidebar" id="menu"></div>
+  <div class="main">
+    <!-- 首页 -->
+    <div class="page" id="page-dashboard">
+      <div class="card"><div class="spread" style="margin:0">
+        <div class="page-title" style="color:#4a6cf7;margin:0">ApolloFish工作台</div>
+        <button class="btn gray sm" onclick="loadDashboard();toast('已刷新')">↻ 刷新数据</button>
+      </div></div>
+      <div class="grid g3">
+        <div class="stat"><div class="l">正在进行的钓鱼任务</div><div class="n" id="s-running">-</div><div class="sub" id="s-running-sub"></div></div>
+        <div class="stat"><div class="l">网站钓鱼模板数量</div><div class="n" id="s-tpl">-</div></div>
+        <div class="stat green"><div class="l">风险评分</div><div class="n" id="s-risk">-</div><div class="sub" id="s-level"></div></div>
+      </div>
+      <div class="grid g3" style="margin-top:14px">
+        <div class="stat"><div class="l">已打开页面的终端数量</div><div class="n" id="s-open" style="font-size:26px">-</div><div class="sub" id="s-open-sub">累计打开次数</div></div>
+        <div class="stat"><div class="l">未提交页面的终端数量</div><div class="n" id="s-unsub" style="font-size:26px">-</div><div class="sub">未提交 = 打开 - 提交</div></div>
+        <div class="stat"><div class="l">已提交数据的终端数量</div><div class="n" id="s-sub" style="font-size:26px">-</div><div class="sub" id="s-rate"></div></div>
+      </div>
+      <div class="grid g4" style="margin-top:14px">
+        <div class="stat"><div class="l">上钩记录总数（人次）</div><div class="n" id="s-totalvisits" style="font-size:26px;color:#e74c3c">-</div><div class="sub">所有访问都计入</div></div>
+        <div class="stat"><div class="l">成功提交总数</div><div class="n" id="s-totalsub" style="font-size:26px;color:#f5b400">-</div><div class="sub">填了表单点提交</div></div>
+        <div class="stat"><div class="l">涉及终端（IP去重）</div><div class="n" id="s-uniqip" style="font-size:26px;color:#4a6cf7">-</div><div class="sub">不同人数</div></div>
+        <div class="stat"><div class="l">统计口径说明</div><div class="small" style="margin-top:10px;line-height:1.8">终端数按IP去重<br>记录数按访问累计</div></div>
+      </div>
+      <div class="grid g3" style="margin-top:14px">
+        <div class="card"><div class="spread"><b>终端类型占比</b></div><div class="ring-wrap"><svg id="ring-os" width="170" height="170"></svg><div class="legend" id="leg-os"></div></div></div>
+        <div class="card"><div class="spread"><b>浏览器占比</b></div><div class="ring-wrap"><svg id="ring-br" width="170" height="170"></svg><div class="legend" id="leg-br"></div></div></div>
+        <div class="card"><div class="spread"><b>演练概况</b></div><div class="ring-wrap"><svg id="ring-ov" width="170" height="170"></svg><div class="legend" id="leg-ov"></div></div></div>
+      </div>
+    </div>
+
+    <!-- 网页模板 -->
+    <div class="page" id="page-webtpl">
+      <div class="card">
+        <div class="spread"><div class="page-title" style="margin:0">网页模板管理</div>
+          <div class="flex">
+            <button class="btn" onclick="openWebTpl()">新增网页模板</button>
+            <select id="tpl-filter" style="width:130px" onchange="loadWebTpl()"><option value="">全部</option></select>
+            <input style="width:180px" id="tpl-search" placeholder="名称/描述">
+            <button class="btn sm" onclick="loadWebTpl()">搜索</button>
+          </div>
+        </div>
+        <table>
+          <thead><tr><th>网页模板ID</th><th>类型</th><th>模板名称</th><th>描述</th><th>按钮响应</th><th>onclick检查</th><th>操作</th></tr></thead>
+          <tbody id="webtpl-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 网页钓鱼 -->
+    <div class="page" id="page-sites">
+      <div class="card">
+        <div class="spread"><div class="page-title" style="margin:0">网页钓鱼管理</div>
+          <button class="btn" onclick="openSite()">新增钓鱼站点</button>
+        </div>
+        <table>
+          <thead><tr><th>网页站点ID</th><th>状态</th><th>模板</th><th>监听端口</th><th>监听域名</th><th>访问地址</th><th>操作</th></tr></thead>
+          <tbody id="sites-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 邮箱模板 -->
+    <div class="page" id="page-mailtpl">
+      <div class="card">
+        <div class="spread"><div class="page-title" style="margin:0">邮箱模板管理</div>
+          <button class="btn" onclick="openMailTpl()">新增邮箱模板</button>
+        </div>
+        <table>
+          <thead><tr><th>邮箱模板ID</th><th>类型</th><th>模板名称</th><th>邮件标题</th><th>操作</th></tr></thead>
+          <tbody id="mailtpl-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 邮箱钓鱼 -->
+    <div class="page" id="page-mailtask">
+      <div class="card">
+        <div class="spread"><div class="page-title" style="margin:0">邮箱钓鱼任务</div>
+          <button class="btn" onclick="openMailTask()">新增邮箱钓鱼任务</button>
+        </div>
+        <table>
+          <thead><tr><th>UUID</th><th>任务标题</th><th>状态</th><th>进度</th><th>成功/失败</th><th>创建时间</th><th>操作</th></tr></thead>
+          <tbody id="mailtask-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 上钩记录 -->
+    <div class="page" id="page-hooks">
+      <div class="card">
+        <div class="spread"><div class="page-title" style="margin:0">上钩记录</div>
+          <div class="flex">
+            <select style="width:120px"><option>全部</option><option>网页钓鱼</option><option>邮件钓鱼</option></select>
+            <input style="width:200px" placeholder="姓名/电话/邮箱">
+            <button class="btn sm" onclick="loadHooks()">查询</button>
+          </div>
+        </div>
+        <table>
+          <thead><tr><th>令牌UUID</th><th>类型</th><th>钓鱼任务</th><th>上钩信息</th><th>访问来源</th><th>停留(秒)</th><th>填写时间</th><th>操作</th></tr></thead>
+          <tbody id="hooks-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 推送日志 -->
+    <div class="page" id="page-push">
+      <div class="card">
+        <div class="page-title">推送日志</div>
+        <table>
+          <thead><tr><th>ID</th><th>状态</th><th>内容</th><th>错误原因</th></tr></thead>
+          <tbody id="push-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 系统设置 -->
+    <div class="page" id="page-settings">
+      <div class="card">
+        <div class="page-title">系统设置 · 大模型设置</div>
+        <label class="f">调用超时(秒)</label>
+        <input id="set-timeout" style="width:120px" value="300">
+        <label class="f">失败重试次数</label>
+        <input id="set-retries" style="width:120px" value="2">
+        <label class="f">默认厂商</label>
+        <input id="set-vendor" value="DeepSeek 深搜">
+        <label class="f">默认模型</label>
+        <input id="set-model" value="deepseek-chat">
+        <div id="vendor-list" style="margin-top:16px"></div>
+        <button class="btn" style="margin-top:16px" onclick="saveSettings()">保存设置</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 网页模板 modal -->
+<div class="modal-mask" id="m-webtpl">
+  <div class="modal" style="width:680px">
+    <h3 id="webtpl-title">新增网页模板</h3>
+    <div class="stepbar">
+      <div class="step done" id="wt-s1"><div class="circle">✓</div>模板信息填写</div>
+      <div class="step-line done" id="wt-l1"></div>
+      <div class="step now" id="wt-s2"><div class="circle">2</div>按钮响应选择</div>
+      <div class="step-line" id="wt-l2"></div>
+      <div class="step" id="wt-s3"><div class="circle">3</div>模板智能诊断</div>
+    </div>
+    <div id="wt-step1">
+      <label class="f"><b>*</b> 模板类型（可自由输入）</label>
+      <input id="wt-type" placeholder="信息登记">
+      <label class="f"><b>*</b> 模板名称</label>
+      <input id="wt-name" placeholder="网页模板示例">
+      <label class="f">模板描述</label>
+      <textarea id="wt-desc" rows="2" placeholder="[选填] 描述当前模板的用途"></textarea>
+      <label class="f"><b>*</b> 模板内容（按钮上必须包含 onclick="login()"）</label>
+      <textarea id="wt-content" rows="10" style="font-family:monospace" placeholder='粘贴HTML代码，确保提交按钮有 onclick="login()"'></textarea>
+      <div class="flex" style="justify-content:flex-end;margin-top:16px">
+        <button class="btn gray" onclick="closeM('m-webtpl')">取消</button>
+        <button class="btn" onclick="wtStep2()">下一步</button>
+      </div>
+    </div>
+    <div id="wt-step2" style="display:none">
+      <label class="f"><b>*</b> 按钮响应类型</label>
+      <select id="wt-btntype">
+        <option>弹窗提示</option><option>跳转URL</option><option>自定义HTML代码</option>
+      </select>
+      <label class="f"><b>*</b> 弹窗提示内容 / 跳转URL</label>
+      <input id="wt-btncontent" value="信息已登记，新年奖品将在近期发放">
+      <div class="flex" style="justify-content:space-between;margin-top:16px">
+        <button class="btn gray" onclick="wtBack1()">上一步</button>
+        <button class="btn" onclick="wtStep3()">下一步</button>
+      </div>
+    </div>
+    <div id="wt-step3" style="display:none">
+      <div class="f" style="margin-bottom:10px"><b>1) 检查是否包含 onclick="login()"</b> <span class="tag green" id="wt-c1">通过</span></div>
+      <div class="f" style="margin-bottom:10px"><b>2) 检查是否引用外部 css/js</b> <span class="tag green" id="wt-c2">通过</span></div>
+      <div class="flex" style="justify-content:space-between;margin-top:16px">
+        <button class="btn gray" onclick="wtBack2()">上一步</button>
+        <button class="btn green" onclick="saveWebTpl()">提交</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 站点 modal -->
+<div class="modal-mask" id="m-site">
+  <div class="modal">
+    <h3>添加钓鱼站点</h3>
+    <label class="f">状态</label>
+    <select id="st-status"><option value="open">开启(open)</option><option value="close">关闭</option></select>
+    <label class="f">使用模板</label>
+    <select id="st-tpl"></select>
+    <label class="f">监听IP</label>
+    <input id="st-ip" value="0.0.0.0">
+    <label class="f">监听端口（注意防火墙放通）</label>
+    <input id="st-port" value="8080">
+    <label class="f">监听域名（可选）</label>
+    <input id="st-domain" placeholder="例如: polaris.example.com">
+    <label class="f">TLS 私钥（可选，HTTPS）</label>
+    <textarea id="st-key" rows="2" placeholder="-----BEGIN RSA PRIVATE KEY-----"></textarea>
+    <label class="f">TLS 证书（可选，HTTPS）</label>
+    <textarea id="st-crt" rows="2" placeholder="-----BEGIN CERTIFICATE-----"></textarea>
+    <div class="flex" style="justify-content:flex-end;margin-top:16px">
+      <button class="btn gray" onclick="closeM('m-site')">取消</button>
+      <button class="btn" onclick="saveSite()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 邮箱模板 modal -->
+<div class="modal-mask" id="m-mailtpl">
+  <div class="modal">
+    <h3>新增邮箱模板</h3>
+    <label class="f">模板类型</label>
+    <input id="mt-type" value="简历">
+    <label class="f">模板名称</label>
+    <input id="mt-name" placeholder="医学简历投递">
+    <label class="f">邮件标题</label>
+    <input id="mt-title" placeholder="陈敏的简历">
+    <label class="f">模板描述</label>
+    <textarea id="mt-desc" rows="2" placeholder="用于描述当前模板的作用"></textarea>
+    <label class="f">模板内容（邮件正文）</label>
+    <textarea id="mt-content" rows="8" placeholder="尊敬的招聘老师：您好！..."></textarea>
+    <div class="flex" style="justify-content:flex-end;margin-top:16px">
+      <button class="btn gray" onclick="closeM('m-mailtpl')">取消</button>
+      <button class="btn" onclick="saveMailTpl()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 邮箱任务 modal -->
+<div class="modal-mask" id="m-mailtask">
+  <div class="modal" style="width:680px">
+    <h3>新增邮箱钓鱼任务</h3>
+    <div class="stepbar">
+      <div class="step done" id="tk-s1"><div class="circle">1</div>选择邮件模板</div>
+      <div class="step-line done"></div>
+      <div class="step" id="tk-s2"><div class="circle">2</div>测试发信邮箱</div>
+      <div class="step-line"></div>
+      <div class="step" id="tk-s3"><div class="circle">3</div>导入收件信息</div>
+    </div>
+    <div id="tk-step1">
+      <label class="f"><b>*</b> 任务标题</label>
+      <input id="tk-title" placeholder="请输入任务标题">
+      <label class="f">邮件模板选择</label>
+      <select id="tk-tpl" onchange="onMailTplChange(this.value)"></select>
+      <label class="f"><b>*</b> 邮件标题</label>
+      <input id="tk-subject" placeholder="邮件标题">
+      <label class="f"><b>*</b> 邮件正文</label>
+      <textarea id="tk-body" rows="6" placeholder="设置邮件的投递内容"></textarea>
+      <label class="f">邮件附件</label>
+      <input id="tk-attach" placeholder="例如: 1.zip（选填）">
+      <div class="flex" style="justify-content:flex-end;margin-top:16px">
+        <button class="btn gray" onclick="closeM('m-mailtask')">取消</button>
+        <button class="btn" onclick="tkStep2()">下一步</button>
+      </div>
+    </div>
+    <div id="tk-step2" style="display:none">
+      <label class="f">SMTP 服务地址</label>
+      <input id="tk-smtp" value="smtp.qq.com">
+      <label class="f">SMTP 服务端口</label>
+      <input id="tk-port" value="465">
+      <label class="f">SMTP 发信邮箱账号</label>
+      <input id="tk-user" placeholder="例如: hr@example.com">
+      <label class="f">SMTP 发信邮箱密码</label>
+      <input id="tk-pass" type="password" placeholder="请输入密码">
+      <label class="f">发件人邮箱显示</label>
+      <input id="tk-from" placeholder="例如: hr@example.com">
+      <label class="f">发件人名称显示</label>
+      <input id="tk-fromname" value="人事部">
+      <label class="f">测试收件邮箱（可填多个，逗号分隔）</label>
+      <input id="tk-testto" placeholder="test@example.com">
+      <div class="flex" style="justify-content:space-between;margin-top:16px">
+        <button class="btn gray" onclick="tkBack1()">上一步</button>
+        <div class="flex">
+          <button class="btn gray" onclick="toast('SMTP连接测试成功（演示）')">SMTP发信测试</button>
+          <button class="btn" onclick="tkStep3()">下一步</button>
+        </div>
+      </div>
+    </div>
+    <div id="tk-step3" style="display:none">
+      <label class="f">导入收件信息（格式：姓名—邮箱—手机号—所在部门）</label>
+      <div class="flex" style="margin-bottom:10px">
+        <button class="btn gray sm" onclick="addReceiver()">添加一行</button>
+        <button class="btn gray sm" onclick="toast('已从Excel导入（演示）')">Excel上传导入</button>
+        <button class="btn gray sm" onclick="toast('已导出Excel（演示）')">导出Excel</button>
+      </div>
+      <table>
+        <thead><tr><th>姓名(必填)</th><th>邮箱(必填)</th><th>手机号</th><th>所在部门</th><th>操作</th></tr></thead>
+        <tbody id="recv-body"></tbody>
+      </table>
+      <div class="flex" style="justify-content:space-between;margin-top:16px">
+        <button class="btn gray" onclick="tkBack2()">上一步</button>
+        <button class="btn green" onclick="saveMailTask()">保存并开始发送</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 上钩详情 modal -->
+<div class="modal-mask" id="m-hook">
+  <div class="modal" style="width:640px">
+    <h3>上钩记录详情</h3>
+    <div id="hook-detail"></div>
+    <div class="flex" style="justify-content:flex-end;margin-top:16px"><button class="btn gray" onclick="closeM('m-hook')">关闭</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const TOKEN = localStorage.getItem('token');
+if(!TOKEN){ location.href='/'; }
+const H = {'Authorization': TOKEN, 'Content-Type':'application/json'};
+async function api(url, opt={}){
+  opt.headers = H;
+  if(opt.body) opt.body = JSON.stringify(opt.body);
+  const r = await fetch(url, opt);
+  if(r.status===401){ location.href='/'; }
+  return r.json();
+}
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.style.display='block'; setTimeout(()=>t.style.display='none',2000); }
+function closeM(id){ document.getElementById(id).classList.remove('show'); }
+
+const MENUS = [
+  {k:'dashboard', name:'首页', ic:'▦'},
+  {k:'webtpl', name:'网页模板', ic:'▤'},
+  {k:'sites', name:'网页钓鱼', ic:'▥'},
+  {k:'mailtpl', name:'邮箱模板', ic:'▧'},
+  {k:'mailtask', name:'邮箱钓鱼', ic:'✉'},
+  {k:'hooks', name:'上钩记录', ic:'▣'},
+  {d:1},
+  {k:'push', name:'推送日志', ic:'◔'},
+  {k:'settings', name:'系统设置', ic:'⚙'},
+];
+function buildMenu(){
+  const m = document.getElementById('menu');
+  m.innerHTML = MENUS.map(x=> x.d?'<div class="divider"></div>':
+    `<div class="menu ${x.k==='dashboard'?'active':''}" data-k="${x.k}" onclick="go('${x.k}')"><span class="ic">${x.ic}</span>${x.name}</div>`).join('');
+}
+function go(k){
+  document.querySelectorAll('.menu').forEach(e=>e.classList.remove('active'));
+  document.querySelector(`.menu[data-k="${k}"]`).classList.add('active');
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+k).classList.add('active');
+  loaders[k] && loaders[k]();
+}
+const loaders = { dashboard:loadDashboard, webtpl:loadWebTpl, sites:loadSites, mailtpl:loadMailTpl, mailtask:loadMailTask, hooks:loadHooks, push:loadPush, settings:loadSettings };
+
+// ---------- 仪表盘 ----------
+function ring(svgId, data, colors){
+  const svg = document.getElementById(svgId);
+  const entries = Object.entries(data).filter(([k,v])=>v>0);
+  const total = entries.reduce((a,[k,v])=>a+v,0) || 1;
+  const palette = colors || ['#4a6cf7','#22c55e','#f5b400','#ef4444','#06b6d4','#8b5cf6','#ec4899'];
+  const C = 2*Math.PI*52;          // 周长
+  let off = 0, parts = '';
+  // 背景底环
+  parts += `<circle cx="90" cy="90" r="52" fill="none" stroke="#f0f2f8" stroke-width="20"/>`;
+  entries.forEach(([k,v],i)=>{
+    const pct = v/total*100;
+    const gap = entries.length>1 ? 1.2 : 0;           // 分段留白
+    const len = Math.max(pct - gap, 0.5);
+    const col = palette[i%palette.length];
+    parts += `<circle cx="90" cy="90" r="52" fill="none" stroke="${col}" stroke-width="20"
+      stroke-dasharray="${len/100*C} ${C}" stroke-dashoffset="${-off/100*C}"
+      transform="rotate(-90 90 90)" stroke-linecap="butt" opacity="0.92"/>`;
+    off += pct;
+  });
+  // 中间总数
+  parts += `<text x="90" y="86" text-anchor="middle" font-size="30" font-weight="700" fill="#333">${total}</text>`;
+  parts += `<text x="90" y="106" text-anchor="middle" font-size="12" fill="#aaa">总数</text>`;
+  svg.setAttribute('viewBox','0 0 180 180');
+  svg.innerHTML = parts;
+  const leg = document.getElementById(svgId.replace('ring','leg'));
+  leg.innerHTML = entries.map(([k,v],i)=>{
+    const p = (v/total*100).toFixed(0);
+    return `<div style="display:flex;justify-content:space-between;min-width:120px">
+      <span><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${palette[i%palette.length]};margin-right:7px"></span>${k}</span>
+      <b>${v}人 · ${p}%</b></div>`;
+  }).join('');
+}
+async function loadDashboard(){
+  const d = await api('/api/dashboard');
+  if(!d.ok) return;
+  const s = d.stats;
+  document.getElementById('s-running').textContent = s.running_tasks;
+  document.getElementById('s-running-sub').textContent = s.sites.filter(x=>x.status==='open').map(x=>x.port).join('、') ? '监听端口: '+s.sites.filter(x=>x.status==='open').map(x=>x.port).join('、') : '暂无进行中任务';
+  document.getElementById('s-tpl').textContent = s.template_count;
+  document.getElementById('s-risk').textContent = s.risk_score;
+  document.getElementById('s-level').textContent = '等级：'+s.risk_level;
+  document.getElementById('s-open').textContent = s.opened;
+  document.getElementById('s-open-sub').textContent = '累计打开 '+s.total_visits+' 次';
+  document.getElementById('s-unsub').textContent = s.unsubmitted;
+  document.getElementById('s-sub').textContent = s.submitted;
+  document.getElementById('s-rate').textContent = '提交率 '+s.rate+'%';
+  document.getElementById('s-totalvisits').textContent = s.total_visits;
+  document.getElementById('s-totalsub').textContent = s.total_submitted;
+  document.getElementById('s-uniqip').textContent = s.opened;
+  ring('ring-os', s.os); ring('ring-br', s.browser);
+  ring('ring-ov', {已打开:s.total_visits-s.total_submitted||0.0001, 已提交:s.total_submitted||0.0001}, ['#9ca3af','#ef4444']);
+}
+
+// ---------- 顶栏用户菜单 / 退出登录 ----------
+function toggleMenu(){ document.getElementById('user-menu').classList.toggle('show'); }
+function hideMenu(){ document.getElementById('user-menu').classList.remove('show'); }
+document.getElementById('admin-box').addEventListener('click', function(e){ e.stopPropagation(); toggleMenu(); });
+document.addEventListener('click', function(){ hideMenu(); });
+function logout(){
+  if(confirm('确定要退出登录吗？')){
+    localStorage.removeItem('token');
+    location.href = '/';
+  }
+}
+// 首页自动每 10 秒刷新一次数据
+setInterval(function(){ if(document.querySelector('.menu.active')?.dataset.k === 'dashboard') loadDashboard(); }, 10000);
+
+// ---------- 网页模板 ----------
+let WEB_TPLS = [];
+async function loadWebTpl(){
+  const d = await api('/api/web-templates');
+  WEB_TPLS = d.list||[];
+  const kw = (document.getElementById('tpl-search').value||'').trim();
+  const list = WEB_TPLS.filter(t=>!kw || (t.name||'').includes(kw) || (t.desc||'').includes(kw));
+  document.getElementById('webtpl-body').innerHTML = list.map(t=>`
+    <tr><td style="font-size:11px;color:#999">${t.id.slice(0,18)}…</td>
+    <td><span class="tag blue">${t.type||'未分类'}</span></td>
+    <td>${t.name}</td><td>${t.desc||'-'}</td>
+    <td>${t.btn_type||'-'}</td>
+    <td>${t.onclick_ok?'<span class="tag green">通过</span>':'<span class="tag red">缺失</span>'}</td>
+    <td><span class="link" onclick="previewTpl('${t.id}')">预览</span> <span class="link" onclick="editWebTpl('${t.id}')">编辑</span> <span class="link red" onclick="delTpl('${t.id}')">删除</span></td></tr>`).join('') || '<tr><td colspan="7" style="text-align:center;color:#bbb;padding:30px">暂无模板，点击右上角「新增网页模板」</td></tr>';
+}
+function previewTpl(id){
+  const t = WEB_TPLS.find(x=>x.id===id);
+  const w = window.open('','_blank');
+  w.document.write(t.content); w.document.close();
+}
+async function delTpl(id){ if(confirm('确认删除该模板？')){ await api('/api/web-templates/'+id,{method:'DELETE'}); toast('已删除'); loadWebTpl(); } }
+let EDIT_WEB_ID = null;
+function editWebTpl(id){
+  const t = WEB_TPLS.find(x=>x.id===id);
+  if(!t) return;
+  EDIT_WEB_ID = id;
+  document.getElementById('wt-type').value = t.type||'';
+  document.getElementById('wt-name').value = t.name||'';
+  document.getElementById('wt-desc').value = t.desc||'';
+  document.getElementById('wt-content').value = t.content||'';
+  document.getElementById('wt-btntype').value = t.btn_type||'弹窗提示';
+  document.getElementById('wt-btncontent').value = t.btn_content||'';
+  document.querySelector('#m-webtpl h3').textContent = '编辑网页模板';
+  ['wt-step1','wt-step2','wt-step3'].forEach((x,i)=>document.getElementById(x).style.display = i?'none':'block');
+  document.getElementById('m-webtpl').classList.add('show');
+}
+function openWebTpl(){
+  EDIT_WEB_ID = null;
+  document.querySelector('#m-webtpl h3').textContent = '新增网页模板';
+  document.getElementById('wt-type').value = '';
+  document.getElementById('wt-name').value = '';
+  document.getElementById('wt-desc').value = '';
+  document.getElementById('wt-content').value = '';
+  document.getElementById('wt-btncontent').value = '';
+  ['wt-step1','wt-step2','wt-step3'].forEach((x,i)=>document.getElementById(x).style.display = i?'none':'block');
+  ['wt-s2','wt-s3'].forEach(x=>{document.getElementById(x).classList.remove('now');document.getElementById(x).classList.remove('done');});
+  document.getElementById('m-webtpl').classList.add('show');
+}
+function wtStep2(){ document.getElementById('wt-step1').style.display='none'; document.getElementById('wt-step2').style.display='block'; }
+function wtBack1(){ document.getElementById('wt-step2').style.display='none'; document.getElementById('wt-step1').style.display='block'; }
+function wtStep3(){
+  const c = document.getElementById('wt-content').value;
+  document.getElementById('wt-c1').textContent = c.includes('onclick="login()"')?'通过':'缺少onclick';
+  document.getElementById('wt-c1').className = c.includes('onclick="login()"')?'tag green':'tag red';
+  document.getElementById('wt-c2').textContent = /https?:\/\/[^\s"']+\.(css|js)/.test(c)?'有外链':'通过';
+  document.getElementById('wt-c2').className = /https?:\/\/[^\s"']+\.(css|js)/.test(c)?'tag red':'tag green';
+  document.getElementById('wt-step2').style.display='none'; document.getElementById('wt-step3').style.display='block';
+}
+function wtBack2(){ document.getElementById('wt-step3').style.display='none'; document.getElementById('wt-step2').style.display='block'; }
+async function saveWebTpl(){
+  const body = {
+    type:document.getElementById('wt-type').value,
+    name:document.getElementById('wt-name').value,
+    desc:document.getElementById('wt-desc').value,
+    content:document.getElementById('wt-content').value,
+    btn_type:document.getElementById('wt-btntype').value,
+    btn_content:document.getElementById('wt-btncontent').value,
+  };
+  if(EDIT_WEB_ID){
+    await api('/api/web-templates/'+EDIT_WEB_ID,{method:'PUT',body});
+    toast('模板已更新');
+  } else {
+    await api('/api/web-templates',{method:'POST',body});
+    toast('新增成功');
+  }
+  closeM('m-webtpl'); loadWebTpl();
+}
+
+// ---------- 网页钓鱼站点 ----------
+async function loadSites(){
+  const d = await api('/api/sites');
+  const list = d.list||[];
+  document.getElementById('sites-body').innerHTML = list.map(s=>`
+    <tr><td style="font-size:11px;color:#999">${s.id.slice(0,18)}…</td>
+    <td><span class="tag ${s.status==='open'?'green':'gray'}">${s.status==='open'?'开启':'关闭'}</span></td>
+    <td>${s.template_name}</td><td>${s.port}</td><td>${s.domain||'-'}</td>
+    <td><span class="link" onclick="window.open('/pf/${s.id}')">/pf/${s.id.slice(0,8)}…</span></td>
+    <td><span class="link red" onclick="delSite('${s.id}')">删除</span></td></tr>`).join('') || '<tr><td colspan="7" style="text-align:center;color:#bbb;padding:30px">暂无站点</td></tr>';
+}
+async function delSite(id){ if(confirm('确认删除该站点？')){ await api('/api/sites/'+id,{method:'DELETE'}); toast('已删除'); loadSites(); } }
+async function openSite(){
+  const d = await api('/api/web-templates');
+  document.getElementById('st-tpl').innerHTML = (d.list||[]).map(t=>`<option value="${t.id}">${t.name}</option>`).join('') || '<option value="">请先创建模板</option>';
+  document.getElementById('m-site').classList.add('show');
+}
+async function saveSite(){
+  await api('/api/sites',{method:'POST',body:{
+    status:document.getElementById('st-status').value,
+    template_id:document.getElementById('st-tpl').value,
+    port:document.getElementById('st-port').value,
+    domain:document.getElementById('st-domain').value,
+  }});
+  closeM('m-site'); toast('站点已创建，可点击访问地址预览'); loadSites();
+}
+
+// ---------- 邮箱模板 ----------
+let MAIL_TPL_LIST = [];
+let EDIT_MAIL_ID = null;
+async function loadMailTpl(){
+  const d = await api('/api/mail-templates');
+  MAIL_TPL_LIST = d.list||[];
+  document.getElementById('mailtpl-body').innerHTML = MAIL_TPL_LIST.map(t=>`
+    <tr><td style="font-size:11px;color:#999">${t.id.slice(0,18)}…</td>
+    <td><span class="tag blue">${t.type||'简历'}</span></td>
+    <td>${t.name}</td><td>${t.subject||'-'}</td>
+    <td><span class="link" onclick="editMailTpl('${t.id}')">编辑</span> <span class="link red" onclick="api('/api/mail-templates/${t.id}',{method:'DELETE'}).then(()=>{toast('已删除');loadMailTpl();})">删除</span></td></tr>`).join('') || '<tr><td colspan="5" style="text-align:center;color:#bbb;padding:30px">暂无模板</td></tr>';
+}
+function openMailTpl(){
+  EDIT_MAIL_ID = null;
+  document.querySelector('#m-mailtpl h3').textContent = '新增邮箱模板';
+  document.getElementById('mt-type').value = '';
+  document.getElementById('mt-name').value = '';
+  document.getElementById('mt-title').value = '';
+  document.getElementById('mt-desc').value = '';
+  document.getElementById('mt-content').value = '';
+  document.getElementById('m-mailtpl').classList.add('show');
+}
+function editMailTpl(id){
+  const t = MAIL_TPL_LIST.find(x=>x.id===id);
+  if(!t) return;
+  EDIT_MAIL_ID = id;
+  document.querySelector('#m-mailtpl h3').textContent = '编辑邮箱模板';
+  document.getElementById('mt-type').value = t.type||'';
+  document.getElementById('mt-name').value = t.name||'';
+  document.getElementById('mt-title').value = t.subject||'';
+  document.getElementById('mt-desc').value = t.desc||'';
+  document.getElementById('mt-content').value = t.content||'';
+  document.getElementById('m-mailtpl').classList.add('show');
+}
+async function saveMailTpl(){
+  const body = {
+    type:document.getElementById('mt-type').value,
+    name:document.getElementById('mt-name').value,
+    subject:document.getElementById('mt-title').value,
+    desc:document.getElementById('mt-desc').value,
+    content:document.getElementById('mt-content').value,
+  };
+  if(EDIT_MAIL_ID){
+    await api('/api/mail-templates/'+EDIT_MAIL_ID,{method:'PUT',body});
+    toast('邮箱模板已更新');
+  } else {
+    await api('/api/mail-templates',{method:'POST',body});
+    toast('邮箱模板已保存');
+  }
+  closeM('m-mailtpl'); loadMailTpl();
+}
+
+// ---------- 邮箱钓鱼任务 ----------
+let RECEIVERS = [];
+let MAIL_TPLS = [];
+async function loadMailTask(){
+  const d = await api('/api/mail-tasks');
+  const list = d.list||[];
+  document.getElementById('mailtask-body').innerHTML = list.map(t=>`
+    <tr><td style="font-size:11px;color:#999">${t.id.slice(0,18)}…</td>
+    <td>${t.title}</td>
+    <td><span class="tag green">${t.status}</span></td>
+    <td>${t.progress}</td><td>${t.success} / ${t.fail}</td><td>${t.created_at}</td>
+    <td><span class="link" onclick="sendTask('${t.id}')">${t.success?'重发':'开始发送'}</span> <span class="link red" onclick="delMailTask('${t.id}')">删除</span></td></tr>`).join('') || '<tr><td colspan="7" style="text-align:center;color:#bbb;padding:30px">暂无任务</td></tr>';
+}
+async function delMailTask(id){ if(confirm('确认删除该任务？')){ await api('/api/mail-tasks/'+id,{method:'DELETE'}); toast('已删除'); loadMailTask(); } }
+async function sendTask(id){
+  const d=await api('/api/mail-tasks/'+id+'/send',{method:'POST'});
+  if(d.ok){
+    if(d.demo){ toast('演示模式：未真发（没填SMTP账号）'); }
+    else if(d.errors && d.errors.length){ toast('发送完成，有'+d.errors.length+'封失败：'+d.errors[0]); }
+    else { toast('已真发完成'); }
+  } else {
+    toast('发送失败：'+(d.msg||'未知错误'));
+  }
+  loadMailTask();
+}
+async function openMailTask(){
+  const d = await api('/api/mail-templates');
+  MAIL_TPLS = d.list||[];
+  document.getElementById('tk-tpl').innerHTML = MAIL_TPLS.map(t=>`<option value="${t.id}">${t.name}</option>`).join('') || '<option value="">请先创建邮箱模板</option>';
+  RECEIVERS = [{name:'张三',email:'zhangsan@example.com',phone:'13800000001',dept:'开发部'}];
+  renderRecv();
+  // 重置回第1步
+  document.getElementById('tk-step1').style.display='block';
+  document.getElementById('tk-step2').style.display='none';
+  document.getElementById('tk-step3').style.display='none';
+  document.getElementById('m-mailtask').classList.add('show');
+  if(MAIL_TPLS.length) onMailTplChange(MAIL_TPLS[0].id);  // 默认带出第一个模板内容
+}
+function onMailTplChange(id){
+  const t = MAIL_TPLS.find(x=>x.id===id);
+  if(!t) return;
+  document.getElementById('tk-subject').value = t.subject || '';
+  document.getElementById('tk-body').value = t.content || t.body || '';
+  if(!document.getElementById('tk-title').value) document.getElementById('tk-title').value = t.name + ' - 钓鱼演练任务';
+}
+function renderRecv(){
+  document.getElementById('recv-body').innerHTML = RECEIVERS.map((r,i)=>`
+    <tr><td><input value="${r.name}" onchange="RECEIVERS[${i}].name=this.value"></td>
+    <td><input value="${r.email}" onchange="RECEIVERS[${i}].email=this.value"></td>
+    <td><input value="${r.phone}" onchange="RECEIVERS[${i}].phone=this.value"></td>
+    <td><input value="${r.dept}" onchange="RECEIVERS[${i}].dept=this.value"></td>
+    <td><span class="link red" onclick="RECEIVERS.splice(${i},1);renderRecv()">删除</span></td></tr>`).join('');
+}
+function addReceiver(){ RECEIVERS.push({name:'',email:'',phone:'',dept:''}); renderRecv(); }
+function tkStep2(){ document.getElementById('tk-step1').style.display='none'; document.getElementById('tk-step2').style.display='block'; }
+function tkBack1(){ document.getElementById('tk-step2').style.display='none'; document.getElementById('tk-step1').style.display='block'; }
+function tkStep3(){ document.getElementById('tk-step2').style.display='none'; document.getElementById('tk-step3').style.display='block'; }
+function tkBack2(){ document.getElementById('tk-step3').style.display='none'; document.getElementById('tk-step2').style.display='block'; }
+async function saveMailTask(){
+  await api('/api/mail-tasks',{method:'POST',body:{
+    title:document.getElementById('tk-title').value,
+    subject:document.getElementById('tk-subject').value,
+    body:document.getElementById('tk-body').value,
+    attach:document.getElementById('tk-attach').value,
+    smtp:document.getElementById('tk-smtp').value,
+    port:document.getElementById('tk-port').value,
+    smtp_user:document.getElementById('tk-user').value,
+    smtp_pass:document.getElementById('tk-pass').value,
+    mail_from:document.getElementById('tk-from').value,
+    from_name:document.getElementById('tk-fromname').value,
+    receivers:RECEIVERS,
+  }});
+  closeM('m-mailtask'); toast('任务已创建，点"开始发送"可真发邮件'); loadMailTask();
+}
+
+// ---------- 上钩记录 ----------
+async function loadHooks(){
+  const d = await api('/api/hooks');
+  const list = d.list||[];
+  document.getElementById('hooks-body').innerHTML = list.map(r=>`
+    <tr><td style="font-size:11px;color:#999">${r.token.slice(0,18)}…</td>
+    <td><span class="tag green">${r.type}</span></td>
+    <td style="font-size:11px">${r.task}</td>
+    <td style="font-size:11px;max-width:220px">${r.submitted? r.content.map(c=>c.name+'='+c.value).join('，') : '<span class="tag gray">仅打开未提交</span>'}</td>
+    <td style="font-size:11px">${r.source.ipv4}</td>
+    <td>${r.stay}</td><td>${r.filled_at||'-'}</td>
+    <td><span class="link" onclick='showHook(${JSON.stringify(JSON.stringify(r))})'>详情</span> <span class="link red" onclick="api('/api/hooks/${r.token}',{method:'DELETE'}).then(loadHooks)">删除</span></td></tr>`).join('') || '<tr><td colspan="8" style="text-align:center;color:#bbb;padding:30px">暂无上钩记录。去「网页钓鱼」打开一个站点就会生成记录</td></tr>';
+}
+function showHook(rStr){
+  const r = JSON.parse(rStr);
+  document.getElementById('hook-detail').innerHTML = `
+    <div class="small" style="margin-bottom:10px">类型：${r.type} ｜ 任务：${r.task}</div>
+    <pre class="code">IP：${r.source.ipv4}
+UA：${r.source.user_agent}
+首次到达：${r.first_seen}
+填写时间：${r.filled_at||'-'}
+最后在线：${r.last_online}
+
+填写内容(JSON)：
+${JSON.stringify(r.content,null,2)}</pre>`;
+  document.getElementById('m-hook').classList.add('show');
+}
+
+// ---------- 推送日志 ----------
+async function loadPush(){
+  const d = await api('/api/push-logs');
+  const list = (d.list||[]).slice(0,30);
+  document.getElementById('push-body').innerHTML = list.map(l=>`
+    <tr><td>${l.id}</td>
+    <td><span class="tag ${l.status==='success'?'green':'red'}">${l.status}</span></td>
+    <td style="font-size:12px">${l.content}</td><td style="font-size:12px;color:#999">${l.error}</td></tr>`).join('') || '<tr><td colspan="4" style="text-align:center;color:#bbb;padding:30px">暂无日志</td></tr>';
+}
+
+// ---------- 系统设置 ----------
+async function loadSettings(){
+  const d = await api('/api/settings');
+  const s = d.settings, ms = s.model_settings||{};
+  document.getElementById('set-timeout').value = ms.timeout||300;
+  document.getElementById('set-retries').value = ms.retries||2;
+  document.getElementById('set-vendor').value = ms.default_vendor||'';
+  document.getElementById('set-model').value = ms.default_model||'';
+  document.getElementById('vendor-list').innerHTML = (ms.vendors||[]).map((v,i)=>`
+    <div class="card" style="box-shadow:none;border:1px solid #eef0f4">
+      <div class="flex" style="justify-content:space-between"><b>${v.name}</b><span class="tag ${v.enabled?'green':'gray'}">${v.enabled?'启用':'关闭'}</span></div>
+      <label class="f">API 密钥</label><input value="${v.key||''}">
+      <label class="f">模型列表</label><input value="${(v.models||[]).join(', ')}">
+    </div>`).join('');
+}
+async function saveSettings(){
+  await api('/api/settings',{method:'POST',body:{model_settings:{
+    timeout:document.getElementById('set-timeout').value,
+    retries:document.getElementById('set-retries').value,
+    default_vendor:document.getElementById('set-vendor').value,
+    default_model:document.getElementById('set-model').value,
+  }}});
+  toast('设置已保存');
+}
+
+buildMenu();
+go('dashboard');
+</script>
+</body>
+</html>
