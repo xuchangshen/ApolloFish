@@ -19,6 +19,7 @@ env/
 # ---- 编辑器 / 系统 ----
 .vscode/
 .idea/
+.trae/
 .DS_Store
 Thumbs.db
 desktop.ini
@@ -26,3 +27,7 @@ desktop.ini
 # ---- 日志 / 临时文件 ----
 *.log
 *.tmp
+
+# ---- 文档配图（放行，供 README 使用） ----
+!docs/images/
+!docs/images/**
